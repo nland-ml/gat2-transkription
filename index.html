@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GAT-2 Transkription (OpenRouter)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #16a34a;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.65rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 14px 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 700px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.875rem;
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="file"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 7px 13px;
+      font-size: 0.85rem;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .status-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #f1f5f9;
+      border-left: 4px solid var(--primary);
+      display: none;
+    }
+
+    .stream-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      padding: 14px;
+      border-radius: 8px;
+      height: 280px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-top: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 6px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 6px 6px 0 0;
+      padding: 8px 14px;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .output-preview {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      height: 360px;
+      overflow-y: auto;
+      white-space: pre;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 10px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>🎙️ GAT-2 Basistranskription (OpenRouter Web-App)</h1>
+    <p class="subtitle">Konvertiert Audiodateien lokal im Browser auf 16 kHz Mono WAV und erstellt GAT-2-Transkripte über OpenRouter.</p>
+  </header>
+
+  <!-- 1. API Key & Modell -->
+  <div class="card">
+    <h2>1. Verbindung & Modell</h2>
+    <div class="grid-2">
+      <div>
+        <label for="apiKey">OpenRouter API-Key</label>
+        <input type="password" id="apiKey" placeholder="sk-or-v1-..." autocomplete="off">
+        <div class="hint">Wird ausschließlich lokal in deinem Browser (localStorage) gespeichert.</div>
+      </div>
+      <div>
+        <label for="modelSelect">Modell-ID</label>
+        <input type="text" id="modelSelect" list="modelSuggestions" value="google/gemini-2.5-pro">
+        <datalist id="modelSuggestions">
+          <option value="google/gemini-2.5-pro">
+          <option value="google/gemini-2.5-flash">
+          <option value="google/gemini-4-argon">
+          <option value="qwen/qwen3.8-omni-flash">
+        </datalist>
+        <div class="hint">Beliebige audiofähige OpenRouter Modell-ID eingeben oder auswählen.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Prompts -->
+  <div class="card">
+    <h2>
+      <span>2. GAT-2 System-Prompt</span>
+      <button type="button" class="btn-secondary" id="resetPromptBtn">Auf Standard zurücksetzen</button>
+    </h2>
+    <label for="systemPrompt">System-Prompt (Instruktionen & GAT-2 Konventionen)</label>
+    <textarea id="systemPrompt" rows="14"></textarea>
+
+    <details style="margin-top: 12px;">
+      <summary>Optional: User-Prompt & Temperatur anpassen</summary>
+      <div class="grid-2" style="margin-top: 8px;">
+        <div>
+          <label for="userPrompt">Begleittext zur Audiodatei (User-Prompt)</label>
+          <textarea id="userPrompt" rows="3"></textarea>
+        </div>
+        <div>
+          <label for="temperature">Temperatur (Standard: 0.1)</label>
+          <input type="text" id="temperature" value="0.1">
+          <div class="hint">Niedrige Werte (0.0 – 0.2) halten sich strikter an das XML-Schema.</div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- 3. Audio-Upload & Start -->
+  <div class="card">
+    <h2>3. Audiodatei hochladen & Transkribieren</h2>
+    <div>
+      <label for="audioFile">Audiodatei auswählen (.mp3, .wav, .m4a, .ogg, .flac)</label>
+      <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.webm">
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn-primary" id="startBtn">🚀 GAT-2 Transkription starten</button>
+      <button type="button" class="btn-danger" id="cancelBtn" style="display: none;">🛑 Abbrechen</button>
+    </div>
+
+    <div id="statusBar" class="status-bar"></div>
+
+    <div id="streamSection" style="display: none;">
+      <label style="margin-top: 16px;">📡 Live-Stream der Modellantwort:</label>
+      <div id="streamBox" class="stream-box"></div>
+    </div>
+  </div>
+
+  <!-- 4. Ergebnisse & Download -->
+  <div class="card" id="resultCard" style="display: none;">
+    <h2>4. Ergebnisse & Download</h2>
+
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-item">
+        <div class="stat-label">⏱️ Dauer</div>
+        <div class="stat-value" id="statDuration">-</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">🏁 Finish Reason</div>
+        <div class="stat-value" id="statFinish">-</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">📥 Input (Audio) Tokens</div>
+        <div class="stat-value" id="statPromptTokens">-</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">📤 Output Tokens</div>
+        <div class="stat-value" id="statCompletionTokens">-</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">💰 Gesamtkosten</div>
+        <div class="stat-value" id="statCost">-</div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom: 16px;">
+      <button type="button" class="btn-primary" id="dlClassicBtn">💾 1. Klassisches GAT-2 (.txt)</button>
+      <button type="button" class="btn-primary" id="dlTimedBtn">💾 2. GAT-2 mit Zeitstempeln (.txt)</button>
+      <button type="button" class="btn-secondary" id="dlXmlBtn">💾 3. XML-Rohformat (.xml)</button>
+      <button type="button" class="btn-secondary" id="copyActiveBtn">📋 Aktuelle Ansicht kopieren</button>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="classic">Klassisches GAT-2</button>
+      <button type="button" class="tab-btn" data-tab="timed">Mit Zeitstempeln</button>
+      <button type="button" class="tab-btn" data-tab="xml">XML-Rohformat</button>
+    </div>
+
+    <div id="outputPreview" class="output-preview"></div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_GAT2_SYSTEM_PROMPT = `Du bist ein hochspezialisierter linguistischer Transkribent für gesprochene deutsche Sprache.
+Deine Aufgabe ist es, die übergebene Audiodatei exakt nach den Regeln des **Gesprächsanalytischen Transkriptionssystems 2 (GAT 2 - Basistranskript nach Selting et al. 2009)** zu transkribieren.
+
+### ZWINGENDE GAT-2-KONVENTIONEN (BASISTRANSKRIPT):
+
+1. **Grundprinzip & Kleinschreibung:**
+   - ALLES wird durchgehend kleingeschrieben (auch Nomen und Satzanfänge!).
+   - Großbuchstaben dürfen AUSSCHLIESSLICH für akzentuierte Silben (Fokusakzente) verwendet werden!
+   - Verwende KEINE herkömmlichen Satzzeichen. Satzzeichen am Ende einer Zeile stehen in GAT 2 ausschließlich für die prosodische Tonhöhenbewegung!
+   - Transkribiere exakt im Wortlaut (literarische Umschrift / "eye dialect"): Tilgungen, Assimilationen und Dialekt genau abbilden (z.B. \`isch\`, \`hamwa\`, \`nich\`, \`n\`, \`ne\`, \`grade\`, \`hats\`).
+
+2. **Segmentierung (Intonationsphrasen):**
+   - Jede Zeile entspricht genau einer Intonationsphrase (prosodische Einheit).
+
+3. **Pausen:**
+   - \`(.)\`   = Mikropause (bis ca. 0.2 Sek.)
+   - \`(-)\`   = kurze Pause (ca. 0.2 - 0.5 Sek.)
+   - \`(--)\`  = mittlere Pause (ca. 0.5 - 0.8 Sek.)
+   - \`(---)\` = lange Pause (ca. 0.8 - 1.0 Sek.)
+   - \`(1.5)\` = Pause ab 1.0 Sekunde (in Zehntelsekunden mit Punkt angegeben)
+
+4. **Dehnungen / Längungen:**
+   - Doppelpunkte direkt nach dem gedehnten Laut je nach Dauer:
+   - \`:\` (ca. 0.2-0.5s), \`::\` (ca. 0.5-0.8s), \`:::\` (ca. 0.8-1.0s), z.B. \`so:\`, \`ja::\`, \`äh:::m\`.
+
+5. **Ein- und Ausatmen:**
+   - Hörbares Einatmen: \`°h\` (0.2-0.5s), \`°hh\` (0.5-0.8s), \`°hhh\` (>0.8s)
+   - Hörbares Ausatmen: \`h°\` (0.2-0.5s), \`hh°\` (0.5-0.8s), \`hhh°\` (>0.8s)
+
+6. **Fokusakzent (Primärakzent der Intonationsphrase):**
+   - Die am stärksten betonte Silbe einer Intonationsphrase wird komplett in GROSSBUCHSTABEN geschrieben (bei Kurzvokal inkl. Folgekonsonant): z.B. \`ich GLAUbe schon\`, \`KONtrabass\`, \`das isch der HAMmer\`, \`hm_HM\`.
+   - Extra starker Akzent: Silbe zusätzlich in Ausrufezeichen: \`be!SON!ders\`.
+
+7. **Tonhöhenbewegung am Ende jeder Intonationsphrase (unmittelbar ans letzte Wort angehängt):**
+   - \`?\` = hoch steigend
+   - \`,\` = mittel steigend
+   - \`–\` = gleichbleibend (Gedankenstrich)
+   - \`;\` = mittel fallend
+   - \`.\` = tief fallend
+   - (Nur bei abrupt abgebrochenen Phrasen steht kein Tonhöhenzeichen).
+
+8. **Überlappungen & Simultansprechen:**
+   - Gleichzeitiges Sprechen zweier Sprecher wird in beiden aufeinanderfolgenden Zeilen in eckige Klammern \`[ ... ]\` gesetzt.
+
+9. **Schneller Anschluss (Latching) & Abbrüche:**
+   - \`=\` am Ende einer Phrase und \`=\` am Anfang der direkt anschließenden Phrase bei nahtlosem, schnellem Anschluss.
+   - \`ʔ\` bei Wort- oder Stimmabbruch durch Glottalverschluss (z.B. \`geʔ\`).
+
+10. **Lachen, Verzögerungssignale & Kommentare:**
+    - Verzögerungssignale: \`äh\`, \`öh\`, \`ähm\` (mit Dehnung z.B. \`äh:m\`).
+    - Freistehendes Lachen in Silben: \`hehe\`, \`haha\`, \`hihi\` oder als \`((lacht))\`, \`((hustet))\`.
+    - Sprechbegleitendes Lachen oder Stimmqualität mit Reichweite: \`<<lachend> das glaub ich nich;>\`, \`<<flüsternd> genau.>\`, \`<<all> ...>\` (allegro/schnell).
+    - Schwer verständliche Stellen in einfachen Klammern: \`(solche)\` oder \`(xxx)\` pro unverständlicher Silbe.
+
+### AUSGABEFORMAT:
+Gib die Transkription als valides XML mit \`<root>\` und \`</root>\` aus, wobei jede Zeile (jede Intonationsphrase) ein \`<event>\`-Element mit Sprecher \`s\`, Startzeit \`sta\` und Endzeit \`end\` (in Sekunden) ist:
+
+<root>
+  <event s="SPK0" sta="0.20" end="2.10">°h ja: (.) das isch naTÜRlich so ne sache;</event>
+  <event s="SPK0" sta="2.10" end="3.80">weil wenn du [da: (.) nich ] AUFpasst,</event>
+  <event s="SPK1" sta="2.85" end="3.60">             [<<lachend> jaja;>]</event>
+  <event s="SPK0" sta="3.80" end="5.40">=dann äh:: (0.6) knallts halt SOfort.</event>
+</root>`;
+
+const DEFAULT_USER_PROMPT = "Bitte erstelle jetzt die vollständige, hochdetaillierte GAT-2-Basistranskription dieser Aufnahme (inkl. Pausen (.), (-), Dehnungen :, Atmen °h, Fokusakzenten in GROSSBUCHSTABEN und finalen Tonhöhenbewegungen ; , . ? –) im angegebenen <root><event> Format:";
+
+// DOM Elemente
+const apiKeyInput = document.getElementById("apiKey");
+const modelSelect = document.getElementById("modelSelect");
+const systemPromptInput = document.getElementById("systemPrompt");
+const userPromptInput = document.getElementById("userPrompt");
+const temperatureInput = document.getElementById("temperature");
+const resetPromptBtn = document.getElementById("resetPromptBtn");
+const audioFileInput = document.getElementById("audioFile");
+const startBtn = document.getElementById("startBtn");
+const cancelBtn = document.getElementById("cancelBtn");
+const statusBar = document.getElementById("statusBar");
+const streamSection = document.getElementById("streamSection");
+const streamBox = document.getElementById("streamBox");
+const resultCard = document.getElementById("resultCard");
+const outputPreview = document.getElementById("outputPreview");
+
+let abortController = null;
+let currentOutputs = { classic: "", timed: "", xml: "" };
+let activeTab = "classic";
+let currentBaseName = "transkript";
+let currentModelShort = "model";
+
+// Initialisierung
+window.addEventListener("DOMContentLoaded", () => {
+  const savedKey = localStorage.getItem("openrouter_api_key");
+  if (savedKey) apiKeyInput.value = savedKey;
+
+  const savedPrompt = localStorage.getItem("gat2_system_prompt");
+  systemPromptInput.value = savedPrompt || DEFAULT_GAT2_SYSTEM_PROMPT;
+  userPromptInput.value = DEFAULT_USER_PROMPT;
+});
+
+apiKeyInput.addEventListener("input", () => {
+  localStorage.setItem("openrouter_api_key", apiKeyInput.value.trim());
+});
+
+systemPromptInput.addEventListener("input", () => {
+  localStorage.setItem("gat2_system_prompt", systemPromptInput.value);
+});
+
+resetPromptBtn.addEventListener("click", () => {
+  systemPromptInput.value = DEFAULT_GAT2_SYSTEM_PROMPT;
+  userPromptInput.value = DEFAULT_USER_PROMPT;
+  localStorage.removeItem("gat2_system_prompt");
+});
+
+function setStatus(message, isError = false) {
+  statusBar.style.display = "block";
+  statusBar.style.borderLeftColor = isError ? "var(--danger)" : "var(--primary)";
+  statusBar.textContent = message;
+}
+
+// Konvertiert ArrayBuffer in Base64 ohne Call-Stack-Overflow bei großen Dateien
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+// Erzeugt einen 16-bit PCM WAV ArrayBuffer aus einem Float32Array (16kHz Mono)
+function encodeMonoWavBuffer(samples, sampleRate) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+
+  const writeString = (offset, str) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);          // Subchunk1Size (PCM)
+  view.setUint16(20, 1, true);           // AudioFormat (1 = PCM)
+  view.setUint16(22, 1, true);           // NumChannels (1 = Mono)
+  view.setUint32(24, sampleRate, true);  // SampleRate (16000)
+  view.setUint32(28, sampleRate * 2, true); // ByteRate
+  view.setUint16(32, 2, true);           // BlockAlign
+  view.setUint16(34, 16, true);          // BitsPerSample
+  writeString(36, "data");
+  view.setUint32(40, samples.length * 2, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++, offset += 2) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return buffer;
+}
+
+// Analog zu encode_audio_clean_wav im Python-Skript: Resampling auf 16kHz Mono WAV
+async function encodeAudioCleanWav(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const tempCtx = new AudioCtx();
+    const decoded = await tempCtx.decodeAudioData(arrayBuffer.slice(0));
+    await tempCtx.close();
+
+    const targetSampleRate = 16000;
+    const targetLength = Math.ceil(decoded.duration * targetSampleRate);
+    const offlineCtx = new OfflineAudioContext(1, targetLength, targetSampleRate);
+
+    const source = offlineCtx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offlineCtx.destination);
+    source.start(0);
+
+    const renderedBuffer = await offlineCtx.startRendering();
+    const monoSamples = renderedBuffer.getChannelData(0);
+    const wavBuffer = encodeMonoWavBuffer(monoSamples, targetSampleRate);
+
+    return {
+      base64: arrayBufferToBase64(wavBuffer),
+      format: "wav"
+    };
+  } catch (err) {
+    console.warn("Web Audio Konvertierung fehlgeschlagen, nutze Originaldatei als Fallback:", err);
+    const ext = (file.name.split(".").pop() || "mp3").toLowerCase();
+    return {
+      base64: arrayBufferToBase64(arrayBuffer),
+      format: ext
+    };
+  }
+}
+
+function formatTimeValue(timeStr) {
+  if (!timeStr || timeStr.trim().toUpperCase() === "N/A") return "0.00";
+  const num = parseFloat(timeStr.trim());
+  return isNaN(num) ? timeStr : num.toFixed(2);
+}
+
+// Analog zu parse_gat2_xml_and_format_outputs im Python-Skript
+function parseGat2XmlAndFormatOutputs(rawResponse, expectedRootTag = "root") {
+  if (!rawResponse) return { cleanXml: "", gatClassic: "", gatTimed: "" };
+
+  const startTag = `<${expectedRootTag}`;
+  const endTag = `</${expectedRootTag}>`;
+  const startIdx = rawResponse.indexOf(startTag);
+  const endIdx = rawResponse.lastIndexOf(endTag);
+
+  let cleanXml;
+  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+    cleanXml = rawResponse.slice(startIdx, endIdx + endTag.length).trim();
+  } else {
+    cleanXml = rawResponse.trim();
+  }
+
+  const eventRegex = /<event\s+([^>]+)>([\s\S]*?)<\/event>/g;
+  const attrRegex = /(\w+)\s*=\s*"([^"]*)"/g;
+
+  const matches = [...cleanXml.matchAll(eventRegex)];
+  if (matches.length === 0) {
+    return {
+      cleanXml,
+      gatClassic: rawResponse,
+      gatTimed: rawResponse
+    };
+  }
+
+  const classicLines = [];
+  const timedLines = [];
+
+  matches.forEach((match, idx) => {
+    const lineNum = String(idx + 1).padStart(4, "0");
+    const attrStr = match[1];
+    const textContent = match[2];
+
+    const attrs = {};
+    for (const aMatch of attrStr.matchAll(attrRegex)) {
+      attrs[aMatch[1]] = aMatch[2];
+    }
+
+    const speaker = (attrs.s || "SPK?").padEnd(6, " ");
+    const sta = formatTimeValue(attrs.sta || "0.00").padStart(6, " ");
+    const end = formatTimeValue(attrs.end || "0.00").padStart(6, " ");
+    const textClean = textContent.replace(/^[\r\n]+|[\r\n]+$/g, "");
+
+    classicLines.push(`${lineNum} ${speaker} ${textClean}`);
+    timedLines.push(`${lineNum} [${sta} - ${end}] ${speaker} ${textClean}`);
+  });
+
+  return {
+    cleanXml,
+    gatClassic: classicLines.join("\n"),
+    gatTimed: timedLines.join("\n")
+  };
+}
+
+// Kosten-Abfrage analog zu fetch_exact_openrouter_stats
+async function fetchExactOpenRouterStats(generationId, apiKey) {
+  if (!generationId) return {};
+  const url = `https://openrouter.ai/api/v1/generation?id=${encodeURIComponent(generationId)}`;
+  for (let i = 0; i < 3; i++) {
+    try {
+      await new Promise(r => setTimeout(r, 1500));
+      const resp = await fetch(url, {
+        headers: { "Authorization": `Bearer ${apiKey}` }
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        const data = json.data || {};
+        if (data.total_cost !== undefined && data.total_cost !== null) {
+          return data;
+        }
+      }
+    } catch (_) {}
+  }
+  return {};
+}
+
+// Start der Transkription
+startBtn.addEventListener("click", async () => {
+  const apiKey = apiKeyInput.value.trim();
+  const model = modelSelect.value.trim() || "google/gemini-2.5-pro";
+  const file = audioFileInput.files[0];
+
+  if (!apiKey) {
+    setStatus("❌ Bitte gib oben deinen OpenRouter API-Key ein.", true);
+    return;
+  }
+  if (!file) {
+    setStatus("❌ Bitte wähle zuerst eine Audiodatei aus.", true);
+    return;
+  }
+
+  localStorage.setItem("openrouter_api_key", apiKey);
+
+  currentBaseName = file.name.replace(/\.[^/.]+$/, "");
+  currentModelShort = model.replace(/\//g, "_");
+
+  startBtn.disabled = true;
+  cancelBtn.style.display = "inline-block";
+  resultCard.style.display = "none";
+  streamSection.style.display = "block";
+  streamBox.textContent = "";
+
+  const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
+  setStatus(`📂 Lade & konvertiere Audiodatei (${fileSizeMb} MB) in 16kHz Mono WAV...`);
+
+  let encodedAudio;
+  try {
+    encodedAudio = await encodeAudioCleanWav(file);
+  } catch (err) {
+    setStatus(`❌ Fehler beim Lesen der Audiodatei: ${err.message}`, true);
+    startBtn.disabled = false;
+    cancelBtn.style.display = "none";
+    return;
+  }
+
+  setStatus(`🚀 Sende GAT-2-Anfrage an OpenRouter (Modell: ${model}, Format: 16kHz Mono ${encodedAudio.format})...`);
+
+  const maxOutTokens = model.toLowerCase().includes("gemini") ? 65536 : 16384;
+  const tempVal = parseFloat(temperatureInput.value);
+
+  const payload = {
+    model: model,
+    messages: [
+      {
+        role: "system",
+        content: systemPromptInput.value
+      },
+      {
+        role: "user",
+        content: [
+          {
+            type: "input_audio",
+            input_audio: {
+              data: encodedAudio.base64,
+              format: encodedAudio.format
+            }
+          },
+          {
+            type: "text",
+            text: userPromptInput.value
+          }
+        ]
+      }
+    ],
+    temperature: isNaN(tempVal) ? 0.1 : tempVal,
+    max_tokens: maxOutTokens,
+    stream: true,
+    usage: { include: true }
+  };
+
+  if (model.toLowerCase().includes("gemini")) {
+    payload.reasoning = { effort: "low" };
+  }
+
+  abortController = new AbortController();
+  const startTime = performance.now();
+
+  let fullContent = "";
+  let generationId = null;
+  let usage = {};
+  let finishReason = null;
+  let thinkingShown = false;
+
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload),
+      signal: abortController.signal
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`OpenRouter API Fehler (${response.status}): ${errText}`);
+    }
+
+    setStatus("📡 Empfange GAT-2-Transkription (Live-Stream läuft)...");
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith(":")) continue;
+
+        if (line.startsWith("data: ")) {
+          const dataStr = line.slice(6).trim();
+          if (dataStr === "[DONE]") break;
+
+          let chunk;
+          try {
+            chunk = JSON.parse(dataStr);
+          } catch (_) {
+            continue;
+          }
+
+          if (chunk.error) {
+            throw new Error(JSON.stringify(chunk.error));
+          }
+
+          if (!generationId && chunk.id) {
+            generationId = chunk.id;
+          }
+
+          if (chunk.usage) {
+            usage = chunk.usage;
+          }
+
+          const choices = chunk.choices || [];
+          if (choices.length > 0) {
+            const delta = choices[0].delta || {};
+            if (choices[0].finish_reason) {
+              finishReason = choices[0].finish_reason;
+            }
+
+            if (delta.reasoning && !fullContent && !thinkingShown) {
+              streamBox.textContent = "🤔 [Modell analysiert Prosodie, Pausen & Akzente...]\n\n";
+              thinkingShown = true;
+            }
+
+            if (delta.content) {
+              fullContent += delta.content;
+              streamBox.textContent = (thinkingShown ? "🤔 [Modell analysiert Prosodie, Pausen & Akzente...]\n\n" : "") + fullContent;
+              streamBox.scrollTop = streamBox.scrollHeight;
+            }
+          }
+        }
+      }
+    }
+
+    const elapsedSeconds = ((performance.now() - startTime) / 1000).toFixed(2);
+
+    if (!fullContent.trim()) {
+      throw new Error("Das Modell hat keinen Text zurückgegeben.");
+    }
+
+    // Token & Kosten auswerten
+    let promptTokens = usage.prompt_tokens || 0;
+    let completionTokens = usage.completion_tokens || 0;
+    const promptDetails = usage.prompt_tokens_details || {};
+    const audioTokens = promptDetails.audio_tokens || 0;
+    let totalCostUsd = usage.cost;
+
+    if ((totalCostUsd === undefined || totalCostUsd === null || totalCostUsd === 0) && generationId) {
+      setStatus("📊 Frage exakte Token- & Kostendaten bei OpenRouter ab...");
+      const genData = await fetchExactOpenRouterStats(generationId, apiKey);
+      if (genData.total_cost !== undefined && genData.total_cost !== null) {
+        totalCostUsd = genData.total_cost;
+      }
+      if (genData.native_tokens_prompt) promptTokens = genData.native_tokens_prompt;
+      if (genData.native_tokens_completion) completionTokens = genData.native_tokens_completion;
+    }
+
+    document.getElementById("statDuration").textContent = `${elapsedSeconds} s`;
+    document.getElementById("statFinish").textContent = finishReason || "stop";
+    document.getElementById("statPromptTokens").textContent = `${promptTokens.toLocaleString("de-DE")} (${audioTokens.toLocaleString("de-DE")} Audio)`;
+    document.getElementById("statCompletionTokens").textContent = completionTokens.toLocaleString("de-DE");
+
+    if (totalCostUsd !== undefined && totalCostUsd !== null) {
+      const eur = (totalCostUsd * 0.92).toFixed(4);
+      document.getElementById("statCost").textContent = `$${totalCostUsd.toFixed(5)} (~${eur} €)`;
+    } else {
+      document.getElementById("statCost").textContent = "Nicht verfügbar";
+    }
+
+    const parsed = parseGat2XmlAndFormatOutputs(fullContent);
+    currentOutputs = {
+      classic: parsed.gatClassic,
+      timed: parsed.gatTimed,
+      xml: parsed.cleanXml
+    };
+
+    updatePreviewTab(activeTab);
+    resultCard.style.display = "block";
+    setStatus("✅ GAT-2 Transkription erfolgreich abgeschlossen!");
+
+  } catch (err) {
+    if (err.name === "AbortError") {
+      setStatus("🛑 Transkription wurde abgebrochen.", true);
+    } else {
+      setStatus(`❌ Fehler: ${err.message}`, true);
+    }
+  } finally {
+    startBtn.disabled = false;
+    cancelBtn.style.display = "none";
+    abortController = null;
+  }
+});
+
+cancelBtn.addEventListener("click", () => {
+  if (abortController) {
+    abortController.abort();
+  }
+});
+
+// Tabs & Vorschau
+function updatePreviewTab(tabName) {
+  activeTab = tabName;
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === tabName);
+  });
+  outputPreview.textContent = currentOutputs[tabName] || "";
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => updatePreviewTab(btn.dataset.tab));
+});
+
+// Datei-Download Helper
+function downloadTextFile(content, filename) {
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("dlClassicBtn").addEventListener("click", () => {
+  downloadTextFile(currentOutputs.classic, `${currentBaseName}_${currentModelShort}_gat2_classic.txt`);
+});
+
+document.getElementById("dlTimedBtn").addEventListener("click", () => {
+  downloadTextFile(currentOutputs.timed, `${currentBaseName}_${currentModelShort}_gat2_timed.txt`);
+});
+
+document.getElementById("dlXmlBtn").addEventListener("click", () => {
+  downloadTextFile(currentOutputs.xml, `${currentBaseName}_${currentModelShort}_gat2.xml`);
+});
+
+document.getElementById("copyActiveBtn").addEventListener("click", async (e) => {
+  const text = currentOutputs[activeTab] || "";
+  await navigator.clipboard.writeText(text);
+  const originalText = e.target.textContent;
+  e.target.textContent = "✅ Kopiert!";
+  setTimeout(() => { e.target.textContent = originalText; }, 1500);
+});
+</script>
+
+</body>
+</html>
