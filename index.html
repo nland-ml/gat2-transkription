@@ -97,7 +97,6 @@
 
     input[type="text"],
     input[type="password"],
-    input[type="file"],
     select,
     textarea {
       width: 100%;
@@ -117,12 +116,60 @@
       line-height: 1.45;
     }
 
+    /* Drag & Drop Zone */
+    .drop-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 28px 20px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .drop-zone.has-file {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+
+    .drop-zone-icon {
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+
+    .drop-zone-text {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .drop-zone-subtext {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .drop-zone-file {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--success);
+      font-weight: 600;
+      display: none;
+    }
+
     .btn-row {
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
       align-items: center;
-      margin-top: 12px;
+      margin-top: 14px;
     }
 
     button {
@@ -308,9 +355,13 @@
   <!-- 3. Audio-Upload & Start -->
   <div class="card">
     <h2>3. Audiodatei hochladen & Transkribieren</h2>
-    <div>
-      <label for="audioFile">Audiodatei auswählen (.mp3, .wav, .m4a, .ogg, .flac)</label>
-      <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.webm">
+
+    <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Audiodatei hierher ziehen oder klicken zum Auswählen">
+      <div class="drop-zone-icon">🎵</div>
+      <div class="drop-zone-text">Audiodatei hierher ziehen oder klicken zum Auswählen</div>
+      <div class="drop-zone-subtext">Unterstützte Formate: .mp3, .wav, .m4a, .ogg, .flac, .aac, .webm</div>
+      <div id="dropZoneFile" class="drop-zone-file"></div>
+      <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.webm" hidden>
     </div>
 
     <div class="btn-row">
@@ -444,6 +495,8 @@ const systemPromptInput = document.getElementById("systemPrompt");
 const userPromptInput = document.getElementById("userPrompt");
 const temperatureInput = document.getElementById("temperature");
 const resetPromptBtn = document.getElementById("resetPromptBtn");
+const dropZone = document.getElementById("dropZone");
+const dropZoneFile = document.getElementById("dropZoneFile");
 const audioFileInput = document.getElementById("audioFile");
 const startBtn = document.getElementById("startBtn");
 const cancelBtn = document.getElementById("cancelBtn");
@@ -453,6 +506,7 @@ const streamBox = document.getElementById("streamBox");
 const resultCard = document.getElementById("resultCard");
 const outputPreview = document.getElementById("outputPreview");
 
+let selectedAudioFile = null;
 let abortController = null;
 let currentOutputs = { classic: "", timed: "", xml: "" };
 let activeTab = "classic";
@@ -490,6 +544,67 @@ function setStatus(message, isError = false) {
   statusBar.textContent = message;
 }
 
+// Drag & Drop Logik
+const ALLOWED_AUDIO_EXTS = /\.(mp3|wav|m4a|ogg|flac|aac|webm)$/i;
+
+function handleSelectedFile(file) {
+  if (!file) return;
+  const isAudio = (file.type && file.type.startsWith("audio/")) || ALLOWED_AUDIO_EXTS.test(file.name);
+  if (!isAudio) {
+    setStatus("❌ Bitte wähle eine gültige Audiodatei (.mp3, .wav, .m4a, .ogg, .flac, .aac, .webm).", true);
+    return;
+  }
+
+  selectedAudioFile = file;
+  const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+  dropZoneFile.textContent = `✅ Ausgewählt: ${file.name} (${sizeMb} MB)`;
+  dropZoneFile.style.display = "block";
+  dropZone.classList.add("has-file");
+  statusBar.style.display = "none";
+}
+
+dropZone.addEventListener("click", () => audioFileInput.click());
+dropZone.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    audioFileInput.click();
+  }
+});
+
+audioFileInput.addEventListener("change", () => {
+  if (audioFileInput.files.length > 0) {
+    handleSelectedFile(audioFileInput.files[0]);
+  }
+});
+
+["dragenter", "dragover"].forEach(evtName => {
+  dropZone.addEventListener(evtName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.classList.add("dragover");
+  });
+});
+
+["dragleave", "drop"].forEach(evtName => {
+  dropZone.addEventListener(evtName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.classList.remove("dragover");
+  });
+});
+
+dropZone.addEventListener("drop", (e) => {
+  const files = e.dataTransfer.files;
+  if (files && files.length > 0) {
+    handleSelectedFile(files[0]);
+  }
+});
+
+// Verhindert, dass der Browser eine daneben abgelegte Datei direkt öffnet
+["dragover", "drop"].forEach(evtName => {
+  window.addEventListener(evtName, (e) => e.preventDefault());
+});
+
 // Konvertiert ArrayBuffer in Base64 ohne Call-Stack-Overflow bei großen Dateien
 function arrayBufferToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -516,13 +631,13 @@ function encodeMonoWavBuffer(samples, sampleRate) {
   view.setUint32(4, 36 + samples.length * 2, true);
   writeString(8, "WAVE");
   writeString(12, "fmt ");
-  view.setUint32(16, 16, true);          // Subchunk1Size (PCM)
-  view.setUint16(20, 1, true);           // AudioFormat (1 = PCM)
-  view.setUint16(22, 1, true);           // NumChannels (1 = Mono)
-  view.setUint32(24, sampleRate, true);  // SampleRate (16000)
-  view.setUint32(28, sampleRate * 2, true); // ByteRate
-  view.setUint16(32, 2, true);           // BlockAlign
-  view.setUint16(34, 16, true);          // BitsPerSample
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
   writeString(36, "data");
   view.setUint32(40, samples.length * 2, true);
 
@@ -534,7 +649,7 @@ function encodeMonoWavBuffer(samples, sampleRate) {
   return buffer;
 }
 
-// Analog zu encode_audio_clean_wav im Python-Skript: Resampling auf 16kHz Mono WAV
+// Resampling auf 16kHz Mono WAV
 async function encodeAudioCleanWav(file) {
   const arrayBuffer = await file.arrayBuffer();
   try {
@@ -576,7 +691,6 @@ function formatTimeValue(timeStr) {
   return isNaN(num) ? timeStr : num.toFixed(2);
 }
 
-// Analog zu parse_gat2_xml_and_format_outputs im Python-Skript
 function parseGat2XmlAndFormatOutputs(rawResponse, expectedRootTag = "root") {
   if (!rawResponse) return { cleanXml: "", gatClassic: "", gatTimed: "" };
 
@@ -633,7 +747,6 @@ function parseGat2XmlAndFormatOutputs(rawResponse, expectedRootTag = "root") {
   };
 }
 
-// Kosten-Abfrage analog zu fetch_exact_openrouter_stats
 async function fetchExactOpenRouterStats(generationId, apiKey) {
   if (!generationId) return {};
   const url = `https://openrouter.ai/api/v1/generation?id=${encodeURIComponent(generationId)}`;
@@ -659,14 +772,14 @@ async function fetchExactOpenRouterStats(generationId, apiKey) {
 startBtn.addEventListener("click", async () => {
   const apiKey = apiKeyInput.value.trim();
   const model = modelSelect.value.trim() || "google/gemini-4-carbon";
-  const file = audioFileInput.files[0];
+  const file = selectedAudioFile;
 
   if (!apiKey) {
     setStatus("❌ Bitte gib oben deinen OpenRouter API-Key ein.", true);
     return;
   }
   if (!file) {
-    setStatus("❌ Bitte wähle zuerst eine Audiodatei aus.", true);
+    setStatus("❌ Bitte ziehe zuerst eine Audiodatei in das Feld oder wähle eine aus.", true);
     return;
   }
 
