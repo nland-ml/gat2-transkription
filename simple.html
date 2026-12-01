@@ -638,6 +638,7 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
+// 1:1 Originaldatei für Gemini
 async function encodeAudioToBase64(file) {
   const arrayBuffer = await file.arrayBuffer();
   const dotIdx = file.name.lastIndexOf(".");
@@ -647,6 +648,70 @@ async function encodeAudioToBase64(file) {
     base64: arrayBufferToBase64(arrayBuffer),
     format: ext
   };
+}
+
+// Sauberes 16kHz Mono 16-bit PCM WAV für Qwen / strikte Provider
+function encodeMonoWavBuffer(samples, sampleRate) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+
+  const writeString = (offset, str) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeString(36, "data");
+  view.setUint32(40, samples.length * 2, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++, offset += 2) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return buffer;
+}
+
+async function encodeAudioCleanWav(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const tempCtx = new AudioCtx();
+    const decoded = await tempCtx.decodeAudioData(arrayBuffer.slice(0));
+    await tempCtx.close();
+
+    const targetSampleRate = 16000;
+    const targetLength = Math.ceil(decoded.duration * targetSampleRate);
+    const offlineCtx = new OfflineAudioContext(1, targetLength, targetSampleRate);
+
+    const source = offlineCtx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offlineCtx.destination);
+    source.start(0);
+
+    const renderedBuffer = await offlineCtx.startRendering();
+    const monoSamples = renderedBuffer.getChannelData(0);
+    const wavBuffer = encodeMonoWavBuffer(monoSamples, targetSampleRate);
+
+    return {
+      base64: arrayBufferToBase64(wavBuffer),
+      format: "wav"
+    };
+  } catch (err) {
+    console.warn("Web Audio Konvertierung fehlgeschlagen, nutze Originaldatei als Fallback:", err);
+    return encodeAudioToBase64(file);
+  }
 }
 
 async function fetchExactOpenRouterStats(generationId, apiKey) {
@@ -688,6 +753,7 @@ startBtn.addEventListener("click", async () => {
   localStorage.setItem("openrouter_api_key", apiKey);
 
   currentBaseName = file.name.replace(/\.[^/.]+$/, "");
+  const isGemini = model.toLowerCase().includes("gemini");
 
   startBtn.disabled = true;
   cancelBtn.style.display = "inline-block";
@@ -696,11 +762,15 @@ startBtn.addEventListener("click", async () => {
   streamBox.textContent = "";
 
   const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
-  setStatus(`📂 Lade Audiodatei: ${file.name} (${fileSizeMb} MB)...`);
-
   let encodedAudio;
   try {
-    encodedAudio = await encodeAudioToBase64(file);
+    if (isGemini) {
+      setStatus(`📂 Lade Audiodatei: ${file.name} (${fileSizeMb} MB)...`);
+      encodedAudio = await encodeAudioToBase64(file);
+    } else {
+      setStatus(`📂 Konvertiere Audiodatei (${fileSizeMb} MB) für ${model} in 16kHz Mono WAV...`);
+      encodedAudio = await encodeAudioCleanWav(file);
+    }
   } catch (err) {
     setStatus(`❌ Fehler beim Lesen der Audiodatei: ${err.message}`, true);
     startBtn.disabled = false;
@@ -710,7 +780,7 @@ startBtn.addEventListener("click", async () => {
 
   setStatus(`🚀 Sende Anfrage an OpenRouter (Modell: ${model}, Format: ${encodedAudio.format}, Streaming aktiv)...`);
 
-  const maxOutTokens = model.toLowerCase().includes("gemini") ? 65536 : 16384;
+  const maxOutTokens = isGemini ? 65536 : 16384;
   const tempVal = parseFloat(temperatureInput.value);
 
   const payload = {
