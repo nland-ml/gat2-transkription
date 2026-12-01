@@ -736,7 +736,7 @@ async function fetchExactOpenRouterStats(generationId, apiKey) {
 // Start der Transkription
 startBtn.addEventListener("click", async () => {
   const apiKey = apiKeyInput.value.trim();
-  const model = modelSelect.value.trim() || "google/gemini-4-carbon";
+  const model = modelSelect.value.trim() || "google/gemini-4-argon";
   const file = selectedAudioFile;
 
   if (!apiKey) {
