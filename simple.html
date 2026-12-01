@@ -68,18 +68,14 @@
       justify-content: space-between;
     }
 
-    .grid-2 {
+    .grid-top {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.2fr 1.2fr 0.6fr;
       gap: 16px;
     }
 
-    @media (max-width: 700px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
-
-    .field-group {
-      margin-top: 14px;
+    @media (max-width: 750px) {
+      .grid-top { grid-template-columns: 1fr; }
     }
 
     label {
@@ -162,6 +158,49 @@
       color: var(--success);
       font-weight: 600;
       display: none;
+    }
+
+    /* Custom Audio Player */
+    .audio-player {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .audio-player.visible {
+      display: flex;
+    }
+
+    .audio-play-btn {
+      background: var(--primary);
+      color: #fff;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      min-width: 96px;
+    }
+
+    .audio-play-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .audio-seek {
+      flex: 1;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
+
+    .audio-time {
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      color: var(--text);
+      white-space: nowrap;
+      min-width: 140px;
+      text-align: right;
     }
 
     .btn-row {
@@ -265,27 +304,6 @@
       font-family: var(--mono);
     }
 
-    .tabs {
-      display: flex;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 12px;
-    }
-
-    .tab-btn {
-      background: transparent;
-      color: var(--muted);
-      border-radius: 6px 6px 0 0;
-      padding: 8px 14px;
-      border-bottom: 2px solid transparent;
-    }
-
-    .tab-btn.active {
-      color: var(--primary);
-      border-bottom-color: var(--primary);
-      background: #eff6ff;
-    }
-
     .output-preview {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -295,7 +313,7 @@
       font-size: 0.85rem;
       height: 360px;
       overflow-y: auto;
-      white-space: pre;
+      white-space: pre-wrap;
     }
   </style>
 </head>
@@ -304,17 +322,17 @@
 <div class="container">
   <header>
     <h1>🎙️ Audio-Transkription (OpenRouter Web-App)</h1>
-    <p class="subtitle">Sendet Audiodateien direkt im Originalformat an OpenRouter und erzeugt XML- sowie Text-Transkripte (analog zu transcribe_openrouter.py).</p>
+    <p class="subtitle">Transkribiert Audiodateien direkt im Browser über OpenRouter mit Sprechererkennung und Zeitstempeln.</p>
   </header>
 
-  <!-- 1. API Key & Modell -->
+  <!-- 1. API Key, Modell & Temperatur -->
   <div class="card">
-    <h2>1. Verbindung & Modell</h2>
-    <div class="grid-2">
+    <h2>1. Verbindung & Einstellungen</h2>
+    <div class="grid-top">
       <div>
         <label for="apiKey">OpenRouter API-Key</label>
         <input type="password" id="apiKey" placeholder="sk-or-v1-..." autocomplete="off">
-        <div class="hint">Wird ausschließlich lokal in deinem Browser (localStorage) gespeichert.</div>
+        <div class="hint">Wird nur lokal im Browser gespeichert.</div>
       </div>
       <div>
         <label for="modelSelect">Modell</label>
@@ -324,45 +342,43 @@
           <option value="google/gemini-4-argon">Gemini Argon</option>
           <option value="qwen/qwen3.8-omni-flash">Qwen3.8 Omni Flash (Günstiger, aber weniger genau)</option>
         </select>
-        <div class="hint">Wähle das gewünschte audiofähige OpenRouter-Modell aus.</div>
+        <div class="hint">Audiofähiges OpenRouter-Modell.</div>
+      </div>
+      <div>
+        <label for="temperature">Temperatur</label>
+        <input type="text" id="temperature" value="0.1">
+        <div class="hint">Standard: 0.1</div>
       </div>
     </div>
   </div>
 
-  <!-- 2. Prompts & Temperatur -->
+  <!-- 2. System-Prompt -->
   <div class="card">
     <h2>
-      <span>2. Prompts & Einstellungen</span>
+      <span>2. Transkriptions-Prompt</span>
       <button type="button" class="btn-secondary" id="resetPromptBtn">Auf Standard zurücksetzen</button>
     </h2>
-
-    <div>
-      <label for="systemPrompt">System-Prompt</label>
-      <textarea id="systemPrompt" rows="16"></textarea>
-    </div>
-
-    <div class="field-group">
-      <label for="userPrompt">User-Prompt (Begleittext zur Audiodatei)</label>
-      <textarea id="userPrompt" rows="2"></textarea>
-    </div>
-
-    <div class="field-group">
-      <label for="temperature">Temperatur (Standard: 0.1)</label>
-      <input type="text" id="temperature" value="0.1" style="max-width: 200px;">
-      <div class="hint">Standardwert im Skript ist 0.1.</div>
-    </div>
+    <label for="systemPrompt">Instruktionen & Ausgabeformat</label>
+    <textarea id="systemPrompt" rows="15"></textarea>
   </div>
 
-  <!-- 3. Audio-Upload & Start -->
+  <!-- 3. Audio-Upload, Player & Start -->
   <div class="card">
     <h2>3. Audiodatei hochladen & Transkribieren</h2>
 
     <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Audiodatei hierher ziehen oder klicken zum Auswählen">
       <div class="drop-zone-icon">🎵</div>
       <div class="drop-zone-text">Audiodatei hierher ziehen oder klicken zum Auswählen</div>
-      <div class="drop-zone-subtext">Unterstützte Formate: .mp3, .wav, .m4a, .ogg, .flac, .aac, .webm (Originaldatei wird unverändert gesendet)</div>
+      <div class="drop-zone-subtext">Unterstützte Formate: .mp3, .wav, .m4a, .ogg, .flac, .aac, .webm</div>
       <div id="dropZoneFile" class="drop-zone-file"></div>
       <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.webm" hidden>
+    </div>
+
+    <div id="audioPlayerBox" class="audio-player">
+      <button type="button" id="audioPlayBtn" class="audio-play-btn">▶ Abspielen</button>
+      <input type="range" id="audioSeek" class="audio-seek" min="0" max="0" step="0.05" value="0">
+      <span id="audioTime" class="audio-time">0.00 s / 0.00 s</span>
+      <audio id="audioElement" preload="metadata"></audio>
     </div>
 
     <div class="btn-row">
@@ -380,7 +396,7 @@
 
   <!-- 4. Ergebnisse & Download -->
   <div class="card" id="resultCard" style="display: none;">
-    <h2>4. Ergebnisse & Download</h2>
+    <h2>4. Ergebnis & Download</h2>
 
     <div class="stats-grid" id="statsGrid">
       <div class="stat-item">
@@ -406,14 +422,8 @@
     </div>
 
     <div class="btn-row" style="margin-bottom: 16px;">
-      <button type="button" class="btn-primary" id="dlSimpleBtn">💾 1. Text-Transkript (_simple.txt)</button>
-      <button type="button" class="btn-secondary" id="dlXmlBtn">💾 2. XML-Rohformat (.xml)</button>
-      <button type="button" class="btn-secondary" id="copyActiveBtn">📋 Aktuelle Ansicht kopieren</button>
-    </div>
-
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="simple">Text-Transkript</button>
-      <button type="button" class="tab-btn" data-tab="xml">XML-Rohformat</button>
+      <button type="button" class="btn-primary" id="dlTxtBtn">💾 Transkript herunterladen (.txt)</button>
+      <button type="button" class="btn-secondary" id="copyBtn">📋 Kopieren</button>
     </div>
 
     <div id="outputPreview" class="output-preview"></div>
@@ -421,47 +431,45 @@
 </div>
 
 <script>
-const DEFAULT_PROMPT = `Mit dem Prompt habe ich eine Audiodatei übergeben, die ein Gespräch enthält.
+const DEFAULT_SYSTEM_PROMPT = `Mit dem Prompt habe ich eine Audiodatei übergeben, die ein Gespräch enthält.
 
-Bitte gebe eine sehr exakte und detaillierte Transkription der Audiodatei zurück.
-Die Ausgabe soll zwingend mit <root> beginnen und mit </root> enden, und dazwischen soll in jeder Zeile ein <event> Element stehen mit:
-- Angabe des Sprechers: s (z.B. s="SPK0")
-- einer Kategorie: c="v"
-- einer sehr genauen Start- und Endzeit in direkten Sekunden: sta und end (z.B. sta="12.40" end="15.85", NICHT im mm:ss Format!)
-- und natürlich dem eigentlichen Text.
+Bitte erstelle eine sehr exakte und detaillierte Transkription der Audiodatei.
+Gib AUSSCHLIESSLICH die Transkriptionszeilen zurück (ohne Einleitung, ohne Kommentare und ohne Markdown-Codeblöcke).
+
+Jede Zeile muss exakt folgendes Format haben:
+SPK0 [Startzeit - Endzeit] Text
+
+- Sprecher: SPK0, SPK1, usw.
+- Startzeit und Endzeit in direkten Sekunden mit 2 Nachkommastellen (z.B. [12.40 - 15.85], NICHT im mm:ss Format!)
+- Danach der eigentliche gesprochene Text.
 
 Beispiel für das Format:
-<root>
-  <event s="SPK0" c="v" sta="0.50" end="3.20">Hallo, wie geht es dir?</event>
-  <event s="SPK1" c="v" sta="3.10" end="5.00">((lacht)) Mir isch super!</event>
-</root>
+SPK0 [0.50 - 3.20] Hallo, wie geht es dir?
+SPK1 [3.10 - 5.00] ((lacht)) Mir isch super!
 
 Wichtige Regeln:
 1. Sprecher-IDs: Nummeriere die Sprecher konsistent von SPK0 bis SPKx durch. Erkenne genau die Stimmen der einzelnen Sprecher.
-2. Überlappungen / schneller Wechsel: Manchmal sprechen zwei Sprecher gleichzeitig oder in sehr schnellem Wechsel. Erzeuge dann jeweils eigene <event>-Zeilen mit dem korrekten Sprecher und den jeweiligen (ggf. überlappenden) Zeitstempeln. Halte einzelne Events generell eher kurz (maximal ca. 8-10 Sekunden pro Event), damit die Zeitstempel präzise prüfbar sind.
+2. Überlappungen / schneller Wechsel: Manchmal sprechen zwei Sprecher gleichzeitig oder in sehr schnellem Wechsel. Erzeuge dann jeweils eigene Zeilen mit dem korrekten Sprecher und den jeweiligen (ggf. überlappenden) Zeitstempeln. Halte einzelne Abschnitte generell eher kurz (maximal ca. 8-10 Sekunden pro Zeile), damit die Zeitstempel präzise prüfbar sind.
 3. Exakte Sprache / Dialekt: Transkribiere unbedingt jede Ungenauigkeit beim Sprechen, wie z.B. Dialekte oder Umgangssprache ("isch" statt "ist", "aba" statt "aber", "n" statt "einen" usw.). Ziel ist KEINE hochdeutsche Textversion, sondern eine 1:1-Abbildung dessen, was wirklich gesagt wurde.
 4. Geräusche: Annotiere besondere Geräusche oder hörbares Atmen in doppelten Klammern, wie z.B. ((lacht)) oder ((atmet ein)).`;
 
-const DEFAULT_SYSTEM_PROMPT =
-  "You are a professional audio transcription system. " +
-  "The user will provide an audio recording of a conversation. " +
-  "Do NOT reply to the speakers in the audio and do NOT ask for the file. " +
-  "Your ONLY task is to transcribe the audio recording strictly following these rules:\n\n" +
-  DEFAULT_PROMPT;
-
-const DEFAULT_USER_PROMPT =
-  "Hier ist die Audioaufnahme. Bitte erstelle jetzt direkt die vollständige XML-Transkription (<root>...</root>):";
+const FIXED_USER_PROMPT =
+  "Hier ist die Audioaufnahme. Bitte erstelle jetzt direkt die vollständige Transkription im vorgegebenen Format:";
 
 // DOM Elemente
 const apiKeyInput = document.getElementById("apiKey");
 const modelSelect = document.getElementById("modelSelect");
-const systemPromptInput = document.getElementById("systemPrompt");
-const userPromptInput = document.getElementById("userPrompt");
 const temperatureInput = document.getElementById("temperature");
+const systemPromptInput = document.getElementById("systemPrompt");
 const resetPromptBtn = document.getElementById("resetPromptBtn");
 const dropZone = document.getElementById("dropZone");
 const dropZoneFile = document.getElementById("dropZoneFile");
 const audioFileInput = document.getElementById("audioFile");
+const audioPlayerBox = document.getElementById("audioPlayerBox");
+const audioElement = document.getElementById("audioElement");
+const audioPlayBtn = document.getElementById("audioPlayBtn");
+const audioSeek = document.getElementById("audioSeek");
+const audioTime = document.getElementById("audioTime");
 const startBtn = document.getElementById("startBtn");
 const cancelBtn = document.getElementById("cancelBtn");
 const statusBar = document.getElementById("statusBar");
@@ -471,9 +479,9 @@ const resultCard = document.getElementById("resultCard");
 const outputPreview = document.getElementById("outputPreview");
 
 let selectedAudioFile = null;
+let currentAudioObjectUrl = null;
 let abortController = null;
-let currentOutputs = { simple: "", xml: "" };
-let activeTab = "simple";
+let currentOutputText = "";
 let currentBaseName = "transcription";
 
 // Initialisierung
@@ -481,9 +489,8 @@ window.addEventListener("DOMContentLoaded", () => {
   const savedKey = localStorage.getItem("openrouter_api_key");
   if (savedKey) apiKeyInput.value = savedKey;
 
-  const savedPrompt = localStorage.getItem("simple_transcribe_system_prompt");
+  const savedPrompt = localStorage.getItem("direct_transcribe_system_prompt");
   systemPromptInput.value = savedPrompt || DEFAULT_SYSTEM_PROMPT;
-  userPromptInput.value = DEFAULT_USER_PROMPT;
 });
 
 apiKeyInput.addEventListener("input", () => {
@@ -491,14 +498,13 @@ apiKeyInput.addEventListener("input", () => {
 });
 
 systemPromptInput.addEventListener("input", () => {
-  localStorage.setItem("simple_transcribe_system_prompt", systemPromptInput.value);
+  localStorage.setItem("direct_transcribe_system_prompt", systemPromptInput.value);
 });
 
 resetPromptBtn.addEventListener("click", () => {
   systemPromptInput.value = DEFAULT_SYSTEM_PROMPT;
-  userPromptInput.value = DEFAULT_USER_PROMPT;
   temperatureInput.value = "0.1";
-  localStorage.removeItem("simple_transcribe_system_prompt");
+  localStorage.removeItem("direct_transcribe_system_prompt");
 });
 
 function setStatus(message, isError = false) {
@@ -506,6 +512,58 @@ function setStatus(message, isError = false) {
   statusBar.style.borderLeftColor = isError ? "var(--danger)" : "var(--primary)";
   statusBar.textContent = message;
 }
+
+// Audio-Player Logik (reine Sekunden)
+function updateAudioTimeDisplay() {
+  const cur = isFinite(audioElement.currentTime) ? audioElement.currentTime : 0;
+  const dur = isFinite(audioElement.duration) ? audioElement.duration : 0;
+  audioTime.textContent = `${cur.toFixed(2)} s / ${dur.toFixed(2)} s`;
+}
+
+function loadAudioIntoPlayer(file) {
+  if (currentAudioObjectUrl) {
+    URL.revokeObjectURL(currentAudioObjectUrl);
+  }
+  currentAudioObjectUrl = URL.createObjectURL(file);
+  audioElement.src = currentAudioObjectUrl;
+  audioElement.load();
+  audioPlayBtn.textContent = "▶ Abspielen";
+  audioSeek.value = 0;
+  audioSeek.max = 0;
+  audioTime.textContent = "0.00 s / 0.00 s";
+  audioPlayerBox.classList.add("visible");
+}
+
+audioElement.addEventListener("loadedmetadata", () => {
+  if (isFinite(audioElement.duration)) {
+    audioSeek.max = audioElement.duration;
+  }
+  updateAudioTimeDisplay();
+});
+
+audioElement.addEventListener("timeupdate", () => {
+  audioSeek.value = audioElement.currentTime;
+  updateAudioTimeDisplay();
+});
+
+audioElement.addEventListener("ended", () => {
+  audioPlayBtn.textContent = "▶ Abspielen";
+});
+
+audioPlayBtn.addEventListener("click", () => {
+  if (audioElement.paused) {
+    audioElement.play();
+    audioPlayBtn.textContent = "⏸ Pause";
+  } else {
+    audioElement.pause();
+    audioPlayBtn.textContent = "▶ Abspielen";
+  }
+});
+
+audioSeek.addEventListener("input", () => {
+  audioElement.currentTime = parseFloat(audioSeek.value);
+  updateAudioTimeDisplay();
+});
 
 // Drag & Drop Logik
 const ALLOWED_AUDIO_EXTS = /\.(mp3|wav|m4a|ogg|flac|aac|webm)$/i;
@@ -524,6 +582,8 @@ function handleSelectedFile(file) {
   dropZoneFile.style.display = "block";
   dropZone.classList.add("has-file");
   statusBar.style.display = "none";
+
+  loadAudioIntoPlayer(file);
 }
 
 dropZone.addEventListener("click", () => audioFileInput.click());
@@ -578,7 +638,6 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
-// Exakt analog zu encode_audio_to_base64 im Python-Skript (kein Resampling)
 async function encodeAudioToBase64(file) {
   const arrayBuffer = await file.arrayBuffer();
   const dotIdx = file.name.lastIndexOf(".");
@@ -590,56 +649,6 @@ async function encodeAudioToBase64(file) {
   };
 }
 
-// Exakt analog zu format_time_value im Python-Skript
-function formatTimeValue(timeStr) {
-  if (!timeStr || timeStr.trim().toUpperCase() === "N/A") return "N/A";
-  const num = parseFloat(timeStr.trim());
-  return isNaN(num) ? timeStr : num.toFixed(2);
-}
-
-// Exakt analog zu extract_clean_xml_and_format_text im Python-Skript
-function extractCleanXmlAndFormatText(rawResponse, expectedRootTag = "root") {
-  if (!rawResponse) return { cleanXml: "", simpleText: "" };
-
-  const startTag = `<${expectedRootTag}`;
-  const endTag = `</${expectedRootTag}>`;
-
-  const startIdx = rawResponse.indexOf(startTag);
-  const endIdx = rawResponse.lastIndexOf(endTag);
-
-  let cleanXml;
-  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-    cleanXml = rawResponse.slice(startIdx, endIdx + endTag.length).trim();
-  } else {
-    cleanXml = rawResponse.trim();
-  }
-
-  const parser = new DOMParser();
-  const xmlDoc = parser.parseFromString(cleanXml, "application/xml");
-  const parseError = xmlDoc.querySelector("parsererror");
-
-  if (parseError) {
-    console.warn("Warnung: Die Antwort konnte nicht als sauberes XML geparst werden.");
-    return { cleanXml, simpleText: rawResponse };
-  }
-
-  const events = xmlDoc.querySelectorAll("event");
-  const lines = [];
-  events.forEach(ev => {
-    const speaker = ev.getAttribute("s") || "UNKNOWN_SPEAKER";
-    const sta = formatTimeValue(ev.getAttribute("sta") || "N/A");
-    const end = formatTimeValue(ev.getAttribute("end") || "N/A");
-    const text = (ev.textContent || "").trim();
-    lines.push(`${speaker} [${sta} - ${end}] ${text}`);
-  });
-
-  return {
-    cleanXml,
-    simpleText: lines.join("\n")
-  };
-}
-
-// Exakt analog zu fetch_exact_openrouter_stats im Python-Skript
 async function fetchExactOpenRouterStats(generationId, apiKey) {
   if (!generationId) return {};
   const url = `https://openrouter.ai/api/v1/generation?id=${encodeURIComponent(generationId)}`;
@@ -723,7 +732,7 @@ startBtn.addEventListener("click", async () => {
           },
           {
             type: "text",
-            text: userPromptInput.value
+            text: FIXED_USER_PROMPT
           }
         ]
       }
@@ -861,13 +870,8 @@ startBtn.addEventListener("click", async () => {
       document.getElementById("statCost").textContent = "Nicht verfügbar";
     }
 
-    const parsed = extractCleanXmlAndFormatText(fullContent);
-    currentOutputs = {
-      simple: parsed.simpleText,
-      xml: parsed.cleanXml
-    };
-
-    updatePreviewTab(activeTab);
+    currentOutputText = fullContent.trim();
+    outputPreview.textContent = currentOutputText;
     resultCard.style.display = "block";
     setStatus("✅ Transkription erfolgreich abgeschlossen!");
 
@@ -890,20 +894,7 @@ cancelBtn.addEventListener("click", () => {
   }
 });
 
-// Tabs & Vorschau
-function updatePreviewTab(tabName) {
-  activeTab = tabName;
-  document.querySelectorAll(".tab-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
-  });
-  outputPreview.textContent = currentOutputs[tabName] || "";
-}
-
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => updatePreviewTab(btn.dataset.tab));
-});
-
-// Datei-Download Helper
+// Datei-Download & Kopieren
 function downloadTextFile(content, filename) {
   const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -916,17 +907,12 @@ function downloadTextFile(content, filename) {
   URL.revokeObjectURL(url);
 }
 
-document.getElementById("dlSimpleBtn").addEventListener("click", () => {
-  downloadTextFile(currentOutputs.simple, `${currentBaseName}_transcription_simple.txt`);
+document.getElementById("dlTxtBtn").addEventListener("click", () => {
+  downloadTextFile(currentOutputText, `${currentBaseName}_transcription.txt`);
 });
 
-document.getElementById("dlXmlBtn").addEventListener("click", () => {
-  downloadTextFile(currentOutputs.xml, `${currentBaseName}_transcription.xml`);
-});
-
-document.getElementById("copyActiveBtn").addEventListener("click", async (e) => {
-  const text = currentOutputs[activeTab] || "";
-  await navigator.clipboard.writeText(text);
+document.getElementById("copyBtn").addEventListener("click", async (e) => {
+  await navigator.clipboard.writeText(currentOutputText);
   const originalText = e.target.textContent;
   e.target.textContent = "✅ Kopiert!";
   setTimeout(() => { e.target.textContent = originalText; }, 1500);
