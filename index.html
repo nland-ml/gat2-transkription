@@ -78,6 +78,10 @@
       .grid-2 { grid-template-columns: 1fr; }
     }
 
+    .field-group {
+      margin-top: 14px;
+    }
+
     label {
       display: block;
       font-weight: 600;
@@ -246,14 +250,6 @@
       overflow-y: auto;
       white-space: pre;
     }
-
-    details summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: var(--primary);
-      margin-bottom: 10px;
-      user-select: none;
-    }
   </style>
 </head>
 <body>
@@ -274,42 +270,39 @@
         <div class="hint">Wird ausschließlich lokal in deinem Browser (localStorage) gespeichert.</div>
       </div>
       <div>
-        <label for="modelSelect">Modell-ID</label>
-        <input type="text" id="modelSelect" list="modelSuggestions" value="google/gemini-2.5-pro">
-        <datalist id="modelSuggestions">
-          <option value="google/gemini-2.5-pro">
-          <option value="google/gemini-2.5-flash">
-          <option value="google/gemini-4-argon">
-          <option value="qwen/qwen3.8-omni-flash">
-        </datalist>
-        <div class="hint">Beliebige audiofähige OpenRouter Modell-ID eingeben oder auswählen.</div>
+        <label for="modelSelect">Modell</label>
+        <select id="modelSelect">
+          <option value="google/gemini-4-carbon" selected>Gemini Carbon (Standard)</option>
+          <option value="google/gemini-4-neon">Gemini Neon (Alternative zu Carbon)</option>
+          <option value="qwen/qwen3.8-omni-flash">Qwen3.8 Omni Flash (Günstiger, aber weniger genau)</option>
+        </select>
+        <div class="hint">Wähle das gewünschte audiofähige OpenRouter-Modell aus.</div>
       </div>
     </div>
   </div>
 
-  <!-- 2. Prompts -->
+  <!-- 2. Prompts & Temperatur -->
   <div class="card">
     <h2>
-      <span>2. GAT-2 System-Prompt</span>
+      <span>2. Prompts & Einstellungen</span>
       <button type="button" class="btn-secondary" id="resetPromptBtn">Auf Standard zurücksetzen</button>
     </h2>
-    <label for="systemPrompt">System-Prompt (Instruktionen & GAT-2 Konventionen)</label>
-    <textarea id="systemPrompt" rows="14"></textarea>
 
-    <details style="margin-top: 12px;">
-      <summary>Optional: User-Prompt & Temperatur anpassen</summary>
-      <div class="grid-2" style="margin-top: 8px;">
-        <div>
-          <label for="userPrompt">Begleittext zur Audiodatei (User-Prompt)</label>
-          <textarea id="userPrompt" rows="3"></textarea>
-        </div>
-        <div>
-          <label for="temperature">Temperatur (Standard: 0.1)</label>
-          <input type="text" id="temperature" value="0.1">
-          <div class="hint">Niedrige Werte (0.0 – 0.2) halten sich strikter an das XML-Schema.</div>
-        </div>
-      </div>
-    </details>
+    <div>
+      <label for="systemPrompt">System-Prompt (Instruktionen & GAT-2 Konventionen)</label>
+      <textarea id="systemPrompt" rows="14"></textarea>
+    </div>
+
+    <div class="field-group">
+      <label for="userPrompt">User-Prompt (Begleittext zur Audiodatei)</label>
+      <textarea id="userPrompt" rows="3"></textarea>
+    </div>
+
+    <div class="field-group">
+      <label for="temperature">Temperatur (Standard: 0.1)</label>
+      <input type="text" id="temperature" value="0.1" style="max-width: 200px;">
+      <div class="hint">Niedrige Werte (0.0 – 0.2) halten sich strikter an das XML-Schema.</div>
+    </div>
   </div>
 
   <!-- 3. Audio-Upload & Start -->
@@ -384,53 +377,53 @@ Deine Aufgabe ist es, die übergebene Audiodatei exakt nach den Regeln des **Ges
 ### ZWINGENDE GAT-2-KONVENTIONEN (BASISTRANSKRIPT):
 
 1. **Grundprinzip & Kleinschreibung:**
-   - ALLES wird durchgehend kleingeschrieben (auch Nomen und Satzanfänge!).
-   - Großbuchstaben dürfen AUSSCHLIESSLICH für akzentuierte Silben (Fokusakzente) verwendet werden!
-   - Verwende KEINE herkömmlichen Satzzeichen. Satzzeichen am Ende einer Zeile stehen in GAT 2 ausschließlich für die prosodische Tonhöhenbewegung!
-   - Transkribiere exakt im Wortlaut (literarische Umschrift / "eye dialect"): Tilgungen, Assimilationen und Dialekt genau abbilden (z.B. \`isch\`, \`hamwa\`, \`nich\`, \`n\`, \`ne\`, \`grade\`, \`hats\`).
+  - ALLES wird durchgehend kleingeschrieben (auch Nomen und Satzanfänge!).
+  - Großbuchstaben dürfen AUSSCHLIESSLICH für akzentuierte Silben (Fokusakzente) verwendet werden!
+  - Verwende KEINE herkömmlichen Satzzeichen. Satzzeichen am Ende einer Zeile stehen in GAT 2 ausschließlich für die prosodische Tonhöhenbewegung!
+  - Transkribiere exakt im Wortlaut (literarische Umschrift / "eye dialect"): Tilgungen, Assimilationen und Dialekt genau abbilden (z.B. \`isch\`, \`hamwa\`, \`nich\`, \`n\`, \`ne\`, \`grade\`, \`hats\`).
 
 2. **Segmentierung (Intonationsphrasen):**
-   - Jede Zeile entspricht genau einer Intonationsphrase (prosodische Einheit).
+- Jede Zeile entspricht genau einer Intonationsphrase (prosodische Einheit).
 
 3. **Pausen:**
-   - \`(.)\`   = Mikropause (bis ca. 0.2 Sek.)
-   - \`(-)\`   = kurze Pause (ca. 0.2 - 0.5 Sek.)
-   - \`(--)\`  = mittlere Pause (ca. 0.5 - 0.8 Sek.)
-   - \`(---)\` = lange Pause (ca. 0.8 - 1.0 Sek.)
-   - \`(1.5)\` = Pause ab 1.0 Sekunde (in Zehntelsekunden mit Punkt angegeben)
+- \`(.)\`   = Mikropause (bis ca. 0.2 Sek.)
+  - \`(-)\`   = kurze Pause (ca. 0.2 - 0.5 Sek.)
+  - \`(--)\`  = mittlere Pause (ca. 0.5 - 0.8 Sek.)
+  - \`(---)\` = lange Pause (ca. 0.8 - 1.0 Sek.)
+  - \`(1.5)\` = Pause ab 1.0 Sekunde (in Zehntelsekunden mit Punkt angegeben)
 
 4. **Dehnungen / Längungen:**
-   - Doppelpunkte direkt nach dem gedehnten Laut je nach Dauer:
-   - \`:\` (ca. 0.2-0.5s), \`::\` (ca. 0.5-0.8s), \`:::\` (ca. 0.8-1.0s), z.B. \`so:\`, \`ja::\`, \`äh:::m\`.
+- Doppelpunkte direkt nach dem gedehnten Laut je nach Dauer:
+  - \`:\` (ca. 0.2-0.5s), \`::\` (ca. 0.5-0.8s), \`:::\` (ca. 0.8-1.0s), z.B. \`so:\`, \`ja::\`, \`äh:::m\`.
 
 5. **Ein- und Ausatmen:**
-   - Hörbares Einatmen: \`°h\` (0.2-0.5s), \`°hh\` (0.5-0.8s), \`°hhh\` (>0.8s)
-   - Hörbares Ausatmen: \`h°\` (0.2-0.5s), \`hh°\` (0.5-0.8s), \`hhh°\` (>0.8s)
+- Hörbares Einatmen: \`°h\` (0.2-0.5s), \`°hh\` (0.5-0.8s), \`°hhh\` (>0.8s)
+  - Hörbares Ausatmen: \`h°\` (0.2-0.5s), \`hh°\` (0.5-0.8s), \`hhh°\` (>0.8s)
 
 6. **Fokusakzent (Primärakzent der Intonationsphrase):**
-   - Die am stärksten betonte Silbe einer Intonationsphrase wird komplett in GROSSBUCHSTABEN geschrieben (bei Kurzvokal inkl. Folgekonsonant): z.B. \`ich GLAUbe schon\`, \`KONtrabass\`, \`das isch der HAMmer\`, \`hm_HM\`.
-   - Extra starker Akzent: Silbe zusätzlich in Ausrufezeichen: \`be!SON!ders\`.
+- Die am stärksten betonte Silbe einer Intonationsphrase wird komplett in GROSSBUCHSTABEN geschrieben (bei Kurzvokal inkl. Folgekonsonant): z.B. \`ich GLAUbe schon\`, \`KONtrabass\`, \`das isch der HAMmer\`, \`hm_HM\`.
+  - Extra starker Akzent: Silbe zusätzlich in Ausrufezeichen: \`be!SON!ders\`.
 
 7. **Tonhöhenbewegung am Ende jeder Intonationsphrase (unmittelbar ans letzte Wort angehängt):**
-   - \`?\` = hoch steigend
-   - \`,\` = mittel steigend
-   - \`–\` = gleichbleibend (Gedankenstrich)
-   - \`;\` = mittel fallend
-   - \`.\` = tief fallend
-   - (Nur bei abrupt abgebrochenen Phrasen steht kein Tonhöhenzeichen).
+- \`?\` = hoch steigend
+  - \`,\` = mittel steigend
+  - \`–\` = gleichbleibend (Gedankenstrich)
+  - \`;\` = mittel fallend
+  - \`.\` = tief fallend
+  - (Nur bei abrupt abgebrochenen Phrasen steht kein Tonhöhenzeichen).
 
 8. **Überlappungen & Simultansprechen:**
-   - Gleichzeitiges Sprechen zweier Sprecher wird in beiden aufeinanderfolgenden Zeilen in eckige Klammern \`[ ... ]\` gesetzt.
+- Gleichzeitiges Sprechen zweier Sprecher wird in beiden aufeinanderfolgenden Zeilen in eckige Klammern \`[ ... ]\` gesetzt.
 
 9. **Schneller Anschluss (Latching) & Abbrüche:**
-   - \`=\` am Ende einer Phrase und \`=\` am Anfang der direkt anschließenden Phrase bei nahtlosem, schnellem Anschluss.
-   - \`ʔ\` bei Wort- oder Stimmabbruch durch Glottalverschluss (z.B. \`geʔ\`).
+- \`=\` am Ende einer Phrase und \`=\` am Anfang der direkt anschließenden Phrase bei nahtlosem, schnellem Anschluss.
+  - \`ʔ\` bei Wort- oder Stimmabbruch durch Glottalverschluss (z.B. \`geʔ\`).
 
 10. **Lachen, Verzögerungssignale & Kommentare:**
-    - Verzögerungssignale: \`äh\`, \`öh\`, \`ähm\` (mit Dehnung z.B. \`äh:m\`).
-    - Freistehendes Lachen in Silben: \`hehe\`, \`haha\`, \`hihi\` oder als \`((lacht))\`, \`((hustet))\`.
-    - Sprechbegleitendes Lachen oder Stimmqualität mit Reichweite: \`<<lachend> das glaub ich nich;>\`, \`<<flüsternd> genau.>\`, \`<<all> ...>\` (allegro/schnell).
-    - Schwer verständliche Stellen in einfachen Klammern: \`(solche)\` oder \`(xxx)\` pro unverständlicher Silbe.
+- Verzögerungssignale: \`äh\`, \`öh\`, \`ähm\` (mit Dehnung z.B. \`äh:m\`).
+  - Freistehendes Lachen in Silben: \`hehe\`, \`haha\`, \`hihi\` oder als \`((lacht))\`, \`((hustet))\`.
+  - Sprechbegleitendes Lachen oder Stimmqualität mit Reichweite: \`<<lachend> das glaub ich nich;>\`, \`<<flüsternd> genau.>\`, \`<<all> ...>\` (allegro/schnell).
+  - Schwer verständliche Stellen in einfachen Klammern: \`(solche)\` oder \`(xxx)\` pro unverständlicher Silbe.
 
 ### AUSGABEFORMAT:
 Gib die Transkription als valides XML mit \`<root>\` und \`</root>\` aus, wobei jede Zeile (jede Intonationsphrase) ein \`<event>\`-Element mit Sprecher \`s\`, Startzeit \`sta\` und Endzeit \`end\` (in Sekunden) ist:
@@ -487,6 +480,7 @@ systemPromptInput.addEventListener("input", () => {
 resetPromptBtn.addEventListener("click", () => {
   systemPromptInput.value = DEFAULT_GAT2_SYSTEM_PROMPT;
   userPromptInput.value = DEFAULT_USER_PROMPT;
+  temperatureInput.value = "0.1";
   localStorage.removeItem("gat2_system_prompt");
 });
 
@@ -664,7 +658,7 @@ async function fetchExactOpenRouterStats(generationId, apiKey) {
 // Start der Transkription
 startBtn.addEventListener("click", async () => {
   const apiKey = apiKeyInput.value.trim();
-  const model = modelSelect.value.trim() || "google/gemini-2.5-pro";
+  const model = modelSelect.value.trim() || "google/gemini-4-carbon";
   const file = audioFileInput.files[0];
 
   if (!apiKey) {
